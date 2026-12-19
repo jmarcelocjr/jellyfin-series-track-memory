@@ -332,6 +332,12 @@ public class SeriesTrackEngine
         return changed;
     }
 
+    /// <summary>
+    /// The series' episodes as the library manager caches them. GetItemList builds fresh objects,
+    /// while Jellyfin reads user data from the copy attached to the cached object and SaveUserData
+    /// refreshes only the object it is given, so writes through a fresh object stay invisible to
+    /// playback until the cached one is reloaded.
+    /// </summary>
     private IEnumerable<Episode> GetEpisodes(Guid seriesId)
         => _libraryManager.GetItemList(new InternalItemsQuery
             {
@@ -340,6 +346,7 @@ public class SeriesTrackEngine
                 Recursive = true,
                 IsVirtualItem = false
             })
+            .Select(item => _libraryManager.GetItemById(item.Id) ?? item)
             .OfType<Episode>()
             .Where(e => e.SeriesId.Equals(seriesId));
 
